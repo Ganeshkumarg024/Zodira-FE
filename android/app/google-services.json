@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "454529654393",
+    "project_id": "zodira-23a77",
+    "storage_bucket": "zodira-23a77.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:454529654393:android:eaefda8623f0a0c41f7ea8",
+        "android_client_info": {
+          "package_name": "com.zodira.astrology"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "454529654393-s0q164fl39vpg150lriqen84fq14rh1f.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCKoRWPCnrDvzLndA-xqeRktUoZMAc3Lu0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "454529654393-s0q164fl39vpg150lriqen84fq14rh1f.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
