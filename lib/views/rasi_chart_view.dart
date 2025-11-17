@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../services/astrology_service.dart';
 import '../services/api_service.dart';
 import '../utils/navigation_utils.dart';
+import '../providers/auth_provider.dart';
 import 'profile_view_management.dart';
 
 class RasiChartView extends StatefulWidget {
@@ -681,10 +683,16 @@ class _RasiChartViewState extends State<RasiChartView>
 
   Future<Map<String, dynamic>?> _fetchRasiChartData() async {
     try {
-      final profileId = "${widget.profile['id']}";
+      final userId = Provider.of<AuthProvider>(context, listen: false).userId;
+      if (userId == null || userId.isEmpty) {
+        debugPrint('❌ [D10] No user ID available');
+        return null;
+      }
+
+      final docId = '${userId}_${profileId}';
       final doc = await FirebaseFirestore.instance
           .collection('astrology_dashboard_extras')
-          .doc(profileId)
+          .doc(docId)
           .get();
 
       if (!doc.exists) return null;
@@ -706,13 +714,20 @@ class _RasiChartViewState extends State<RasiChartView>
         return null;
       }
 
+      final userId = Provider.of<AuthProvider>(context, listen: false).userId;
+      if (userId == null || userId.isEmpty) {
+        debugPrint('❌ [D10] No user ID available');
+        return null;
+      }
+
+      final docId = '${userId}_${profileId}';
       final doc = await FirebaseFirestore.instance
           .collection('astrology_chart_parts')
-          .doc(profileId)
+          .doc(docId)
           .get();
 
       if (!doc.exists) {
-        debugPrint('❌ [D10] No D10 data found for profile $profileId');
+        debugPrint('❌ [D10] No D10 data found for docId $docId');
         return null;
       }
 
@@ -741,6 +756,11 @@ class _RasiChartViewState extends State<RasiChartView>
     try {
       final profileId = widget.profile?['id']?.toString();
       if (profileId == null) return;
+
+      final userId = Provider.of<AuthProvider>(context, listen: false).userId;
+      if (userId == null || userId.isEmpty) return;
+
+      final docId = '${userId}_${profileId}';
 
       final sampleData = {
         'navamsa': {
@@ -879,10 +899,10 @@ class _RasiChartViewState extends State<RasiChartView>
 
       await FirebaseFirestore.instance
           .collection('astrology_chart_parts')
-          .doc(profileId)
+          .doc(docId)
           .set(sampleData, SetOptions(merge: true));
 
-      debugPrint('✅ Sample chart data uploaded successfully for profile $profileId');
+      debugPrint('✅ Sample chart data uploaded successfully for docId $docId');
     } catch (e) {
       debugPrint('❌ Error uploading sample chart data: $e');
     }
@@ -1658,13 +1678,20 @@ class _RasiChartViewState extends State<RasiChartView>
         return null;
       }
 
+      final userId = Provider.of<AuthProvider>(context, listen: false).userId;
+      if (userId == null || userId.isEmpty) {
+        debugPrint('❌ [NAVAMSA] No user ID available');
+        return null;
+      }
+
+      final docId = '${userId}_${profileId}';
       final doc = await FirebaseFirestore.instance
           .collection('astrology_chart_parts')
-          .doc(profileId)
+          .doc(docId)
           .get();
 
       if (!doc.exists) {
-        debugPrint('❌ [NAVAMSA] No Navamsa data found for profile $profileId');
+        debugPrint('❌ [NAVAMSA] No Navamsa data found for docId $docId');
         return null;
       }
 
