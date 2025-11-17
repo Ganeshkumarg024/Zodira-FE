@@ -721,6 +721,7 @@ class _RasiChartViewState extends State<RasiChartView>
       }
 
       final docId = '${userId}_${profileId}';
+      //Now what i add like need fix
       final doc = await FirebaseFirestore.instance
           .collection('astrology_chart_parts')
           .doc(docId)
