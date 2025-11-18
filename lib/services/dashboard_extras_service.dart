@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'api_service.dart';
 import '../models/extended_dashboard.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
 
 class MoonSummary {
   final String moonSign; // e.g., Sagittarius
@@ -51,17 +53,22 @@ class MoonSummary {
 class DashboardExtrasService {
   //Data from firebase
 
-  static Future<Map<String, dynamic>?> getDashaAndHouseFromFirebase(String profileId) async {
+  static Future<Map<String, dynamic>?> getDashaAndHouseFromFirebase(String profileId, String userId) async {
     try {
       debugPrint('🚀 [FIREBASE] Starting Firebase fetch for profile: $profileId');
+      if (userId == null || userId.isEmpty) {
+        debugPrint('❌ [D10] No user ID available');
+        return null;
+      }
 
+      final docId = '${userId}_${profileId}';
       final docSnapshot = await FirebaseFirestore.instance
           .collection('astrology_dashboard_extras')
-          .doc(profileId)
+          .doc(docId)
           .get();
 
       if (!docSnapshot.exists) {
-        debugPrint('❌ [FIREBASE] No extras document found for profile: $profileId');
+        debugPrint('❌ [FIREBASE] No extras document found for profile: $docId');
         return null;
       }
 

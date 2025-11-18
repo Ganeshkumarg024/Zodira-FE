@@ -34,6 +34,7 @@ class AuthVerifyResponse {
   final String userId;
   final String message;
   final UserInfo userInfo;
+  final String? persistentSessionToken;
 
   AuthVerifyResponse({
     required this.accessToken,
@@ -41,6 +42,7 @@ class AuthVerifyResponse {
     required this.userId,
     required this.message,
     required this.userInfo,
+    this.persistentSessionToken,
   });
 
   factory AuthVerifyResponse.fromJson(Map<String, dynamic> json) {
@@ -50,6 +52,7 @@ class AuthVerifyResponse {
       userId: json['user_id'] ?? '',
       message: json['message'] ?? '',
       userInfo: UserInfo.fromJson(json['user_info'] ?? {}),
+      persistentSessionToken: json['persistent_session_token'],
     );
   }
 }
@@ -118,6 +121,10 @@ class AuthService {
       await _storage.write(
           key: 'refresh_token', value: authResponse.refreshToken);
       await _storage.write(key: 'user_id', value: authResponse.userId);
+      if (authResponse.persistentSessionToken != null) {
+        await _storage.write(
+            key: 'persistent_session_token', value: authResponse.persistentSessionToken!);
+      }
 
       return authResponse;
     }
@@ -167,6 +174,7 @@ class AuthService {
       await _storage.delete(key: 'access_token');
       await _storage.delete(key: 'refresh_token');
       await _storage.delete(key: 'user_id');
+      await _storage.delete(key: 'persistent_session_token');
     }
   }
 
@@ -175,19 +183,19 @@ class AuthService {
     return await _storage.read(key: 'user_id');
   }
 
-  // ✅ NEW: Refresh access token
+  // ✅ NEW: Refresh access token using persistent session
   static Future<String?> refreshAccessToken() async {
-    final refreshToken = await _storage.read(key: 'refresh_token');
-    if (refreshToken == null) return null;
+    final persistentSessionToken = await _storage.read(key: 'persistent_session_token');
+    if (persistentSessionToken == null) return null;
 
     try {
       final response = await http.post(
-        Uri.parse('${EnvConfig.apiBaseUrl}/users/refresh-token'),
+        Uri.parse('${EnvConfig.apiBaseUrl}/enhanced/auth/persistent-login'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'Authorization': 'Bearer $persistentSessionToken',
         },
-        body: jsonEncode({'refresh_token': refreshToken}),
       );
 
       if (response.statusCode == 200) {
@@ -199,7 +207,7 @@ class AuthService {
         }
       } else {
         developer.log(
-            'Refresh token failed: ${response.statusCode} ${response.body}',
+            'Persistent login failed: ${response.statusCode} ${response.body}',
             name: 'AuthService');
       }
     } catch (e) {
@@ -259,12 +267,16 @@ class AuthService {
     // Persist tokens securely (never log in production)
     final accessToken = data['access_token']?.toString();
     final userId = data['user_id']?.toString();
+    final persistentSessionToken = data['persistent_session_token']?.toString();
 
     if (accessToken != null && accessToken.isNotEmpty) {
       await _storage.write(key: 'access_token', value: accessToken);
     }
     if (userId != null && userId.isNotEmpty) {
       await _storage.write(key: 'user_id', value: userId);
+    }
+    if (persistentSessionToken != null && persistentSessionToken.isNotEmpty) {
+      await _storage.write(key: 'persistent_session_token', value: persistentSessionToken);
     }
 
     return data;
