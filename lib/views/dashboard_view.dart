@@ -391,11 +391,16 @@ class _DashboardViewState extends State<DashboardView>
       // TRY FIREBASE FIRST - This is the main change
       Map<String, dynamic>? dashaAndHouse;
       try {
-        dashaAndHouse = await DashboardExtrasService.getDashaAndHouseFromFirebase(profileId);
-        if (dashaAndHouse != null) {
-          debugPrint('Successfully loaded dasha and house from Firebase');
+        final userId = Provider.of<AuthProvider>(context, listen: false).userId;
+        if (userId != null && userId.isNotEmpty) {
+          dashaAndHouse = await DashboardExtrasService.getDashaAndHouseFromFirebase(profileId, userId);
+          if (dashaAndHouse != null) {
+            debugPrint('Successfully loaded dasha and house from Firebase');
+          } else {
+            debugPrint('No data found in Firebase, trying API...');
+          }
         } else {
-          debugPrint('No data found in Firebase, trying API...');
+          debugPrint('No user ID available for Firebase fetch');
         }
       } catch (e) {
         debugPrint('Error loading from Firebase: $e');

@@ -858,31 +858,44 @@ class _DetailedAnalysisViewState extends State<DetailedAnalysisView> {
       // Add other required profile fields
     };
   }
+Future<Map<String, dynamic>?> _fetchRasiChartData(
+    Map<String, dynamic> profile,
+) async {
+  try {
+    final profileId = widget.profile;
+    if (profileId == null) return null;
 
-// Fetch Rasi chart data - similar to your RasiChartView method
-  Future<Map<String, dynamic>?> _fetchRasiChartData(Map<String, dynamic> profile) async {
-    try {
-      // Implement your data fetching logic here
-      // This should match the logic in your RasiChartView
-      final profileId = widget.profile;
-      if (profileId == null) return null;
-
-      // Your existing Firebase fetching logic
-      final doc = await FirebaseFirestore.instance
-          .collection('astrology_dashboard_extras')
-          .doc(profileId)
-          .get();
-
-      if (!doc.exists) return null;
-      final data = doc.data();
-      if (data == null || !data.containsKey('planets_extended')) return null;
-
-      return Map<String, dynamic>.from(data['planets_extended']);
-    } catch (e) {
-      debugPrint('Error fetching Rasi chart data: $e');
+    final userId = Provider.of<AuthProvider>(context, listen: false).userId;
+    if (userId == null || userId.isEmpty) {
+      debugPrint('❌ No user ID available');
       return null;
     }
+
+    final docId = '${userId}_${profileId}';
+
+    final docSnapshot = await FirebaseFirestore.instance
+        .collection('astrology_dashboard_extras')
+        .doc(docId)
+        .get();
+
+    if (!docSnapshot.exists) {
+      debugPrint("⚠️ No firebase data available, using local fallback.");
+      return null; // allow fallback
+    }
+
+    final data = docSnapshot.data();
+    if (data == null || !data.containsKey('planets_extended')) {
+      debugPrint("⚠️ planets_extended missing, using fallback.");
+      return null; // allow fallback
+    }
+
+    return Map<String, dynamic>.from(data['planets_extended']);
+  } catch (e) {
+    debugPrint('❌ Error fetching Rasi chart: $e');
+    return null; // allow fallback
   }
+}
+
 
 // Build the Rasi chart from Firebase data
   Widget _buildRasiChartFromFirebase(Map<String, dynamic> data, bool isVerySmallScreen) {

@@ -689,6 +689,7 @@ class _RasiChartViewState extends State<RasiChartView>
         return null;
       }
 
+      final profileId = widget.profile?['id']?.toString();
       final docId = '${userId}_${profileId}';
       final doc = await FirebaseFirestore.instance
           .collection('astrology_dashboard_extras')
@@ -1629,15 +1630,27 @@ class _RasiChartViewState extends State<RasiChartView>
   Future<Map<int, List<Map<String, dynamic>>>> _fetchRasiData() async {
     try {
       // Access the document directly - no subcollection needed
-      final profileId = "${widget.profile['id']}"; // Use your actual profile ID
-      final doc = await FirebaseFirestore.instance
+
+      // final doc = await FirebaseFirestore.instance
+      //     .collection('astrology_dashboard_extras')
+      //     .doc(profileId)
+      //     .get(); // Direct document access
+       final profileId = "${widget.profile['id']}"; // Use your actual profile ID
+       final userId = Provider.of<AuthProvider>(context, listen: false).userId;
+            if (userId == null || userId.isEmpty) {
+              debugPrint('❌ [D10] No user ID available');
+              return {};
+            }
+
+      final docId = '${userId}_${profileId}';
+      final docSnapshot = await FirebaseFirestore.instance
           .collection('astrology_dashboard_extras')
-          .doc(profileId)
-          .get(); // Direct document access
+          .doc(docId)
+          .get();
 
-      if (!doc.exists) throw Exception('Profile not found for $profileId');
+      if (!docSnapshot.exists) throw Exception('Profile not found for $docId');
 
-      final data = doc.data()!;
+      final data = docSnapshot.data()!;
       final planets = data['planets_extended']['output'] ?? {};
       print("planets---${widget.profile['id']}");
       print("planets---$planets");
