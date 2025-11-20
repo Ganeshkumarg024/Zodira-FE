@@ -667,42 +667,47 @@ class _PredictionsViewState extends State<PredictionsView>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          gradient: AppTheme.primaryGradient,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          _getIconForCategory(categoryKey),
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            categoryData['title'] ?? 'Title',
-                            style: AppTheme.titleMedium.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                  Expanded( // <-- ADD THIS
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            gradient: AppTheme.primaryGradient,
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          Text(
-                            categoryData['subtitle'] ?? 'Subtitle',
-                            style: AppTheme.bodyMedium.copyWith(
-                              color: AppTheme.textSecondary,
-                            ),
+                          child: Icon(
+                            _getIconForCategory(categoryKey),
+                            color: Colors.white,
+                            size: 20,
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded( // <-- ADD THIS so text wraps instead of overflowing
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                categoryData['title'] ?? 'Title',
+                                style: AppTheme.titleMedium.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                categoryData['subtitle'] ?? 'Subtitle',
+                                style: AppTheme.bodyMedium.copyWith(
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         categoryData['mood_icon'] ?? '✨',
@@ -716,7 +721,7 @@ class _PredictionsViewState extends State<PredictionsView>
                     ],
                   ),
                 ],
-              ),
+              )
             ),
           ),
           if (isExpanded) ...[
@@ -743,15 +748,19 @@ class _PredictionsViewState extends State<PredictionsView>
                     ),
                     const SizedBox(height: 12),
                     if (categoryData['energy_level'] != null && categoryData['luck_factor'] != null) ...[
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.start,
                         children: [
-                          Text(
-                            'Energy Level: ${categoryData['energy_level']}',
-                            style: AppTheme.bodyMedium.copyWith(
-                              color: AppTheme.primaryColor,
-                              fontWeight: FontWeight.bold,
-                            ),
+                          Row(
+                            children: [
+                              Text(
+                                'Energy Level: ${categoryData['energy_level']}',
+                                style: AppTheme.bodyMedium.copyWith(
+                                  color: AppTheme.primaryColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
                           Text(
                             'Luck Factor: ${categoryData['luck_factor']}',

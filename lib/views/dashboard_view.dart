@@ -2475,9 +2475,8 @@ class _DashboardViewState extends State<DashboardView>
                   gradient: const LinearGradient(
                     colors: [Color(0xFFFFA726), Color(0xFFFF8A50)],
                   ),
-                  onTap: () async {
-                    await _generateDailyPredictions(context);
-                  },
+                  onTap: () {
+                    Navigator.of(context).push(MaterialPageRoute(builder: (context) => PredictionsView(profile: profileId)));                  },
                 ),
               ),
               const SizedBox(width: 16),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dashboard/theme/app_theme.dart';
+import 'package:flutter_dashboard/views/rasi_chart_view.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../utils/navigation_utils.dart';
 
@@ -71,7 +72,7 @@ class _DetailedAnalysisViewState extends State<DetailedAnalysisView> {
     try {
       // final profileId =
           // "1wXda64pXOeetueoUjBqUZwBQTH2_a80e324b-540f-424b-a58e-944caf81074c";
-      final profileId = widget.profile;  // for release
+      final profileId =  widget.profile?['id']?.toString();  // for release
       final doc = await FirebaseFirestore.instance
           .collection('astrology_dashboard_extras')
           .doc(profileId)
@@ -465,21 +466,22 @@ class _DetailedAnalysisViewState extends State<DetailedAnalysisView> {
                                 color: Colors.black)),
                         GestureDetector(
                           onTap: () {
-                            // Navigator.push(
-                            //   context,
-                            //   MaterialPageRoute(
-                            //     builder: (context) => RasiChartView(
-                            //       profile: _getProfileData(), // You'll need to implement this
-                            //     ),
-                            //   ),
-                            // );
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => RasiChartView(
+                                  profile: widget.profile,
+                                ),
+                              ),
+                            );
                           },
                           child: Container(
                             width: 32,
                             height: 32,
                             decoration: BoxDecoration(
-                                color: const Color(0xFFFCD34D).withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(16)),
+                              color: const Color(0xFFFCD34D).withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                             child: const Icon(FontAwesomeIcons.expand,
                                 color: Color(0xFFF59E0B), size: 14),
                           ),
@@ -1015,35 +1017,26 @@ class _DetailedAnalysisViewState extends State<DetailedAnalysisView> {
   }
 
   Widget _buildDetailedRasiChart() {
-    final profileData = _getProfileData();
-
     return FutureBuilder<Map<String, dynamic>?>(
-      future: _fetchRasiChartData(profileData),
+      future: _fetchRasiChartData(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Container(
-            height: 200,
+            height: 350,
             child: Center(child: CircularProgressIndicator()),
           );
         } else if (snapshot.hasError) {
           return Container(
-            height: 200,
-            child: Center(
-              child: Text('Error loading chart: ${snapshot.error}'),
-            ),
-          );
-        } else if (!snapshot.hasData || snapshot.data == null) {
-          return Container(
-            height: 200,
+            height: 350,
             child: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('No chart data available'),
+                  Text('Error loading chart: ${snapshot.error}'),
                   SizedBox(height: 8),
                   ElevatedButton(
                     onPressed: () {
-                      setState(() {}); // Retry
+                      setState(() {});
                     },
                     child: Text('Retry'),
                   ),
@@ -1051,11 +1044,152 @@ class _DetailedAnalysisViewState extends State<DetailedAnalysisView> {
               ),
             ),
           );
+        } else if (!snapshot.hasData || snapshot.data == null) {
+          return Container(
+            height: 350,
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('No Rasi chart data available.'),
+                  SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: () {
+                      _fetchRasiChartData().then((newData) {
+                        if (newData != null) {
+                          setState(() {});
+                        }
+                      });
+                    },
+                    child: Text('Retry Fetch Rasi'),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Make sure your birth chart has been generated',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          );
         } else {
           final chartData = snapshot.data!;
-          return _buildRasiChartFromFirebase(chartData, false);
+          _debugChartData(chartData);
+          return _buildDynamicSouthIndianRasiChartFromFirebase(chartData, false);
         }
       },
+    );
+  }
+
+  void _debugChartData(Map<String, dynamic> data) {
+    debugPrint('🔍 [DETAILED_ANALYSIS] Chart data keys: ${data.keys}');
+
+    if (data.containsKey('output')) {
+      final output = data['output'];
+      if (output is Map) {
+        debugPrint('🔍 [DETAILED_ANALYSIS] Output has ${output.length} entries');
+        output.forEach((key, value) {
+          if (value is Map) {
+            debugPrint('🪐 $key: house=${value['house_number']}, sign=${value['zodiac_sign_name']}');
+          }
+        });
+      }
+    }
+  }
+
+  Widget _buildDynamicSouthIndianRasiChartFromFirebase(Map<String, dynamic> data, bool isVerySmallScreen) {
+    final planets = data['output'] ?? {};
+
+    debugPrint('🔍 [DETAILED_ANALYSIS] Building chart with ${planets.length} planets');
+
+    // Create house assignments based on actual Firebase data
+    final Map<int, List<Map<String, dynamic>>> houseAssignments = {};
+    for (int i = 1; i <= 12; i++) {
+      houseAssignments[i] = [];
+    }
+
+    // Assign planets to houses based on their actual house_number from Firebase
+    planets.forEach((planetKey, planetData) {
+      if (planetData is Map) {
+        final houseStr = planetData['house_number']?.toString() ?? '';
+        final houseNum = int.tryParse(houseStr);
+        if (houseNum != null && houseNum >= 1 && houseNum <= 12) {
+          houseAssignments[houseNum]!.add({
+            'name': planetData['localized_name'] ?? planetKey,
+            'abbreviation': _getPlanetAbbreviation(planetKey),
+            'zodiac_sign_name': planetData['zodiac_sign_name'] ?? '',
+            'current_sign': planetData['current_sign'] ?? '',
+            'isRetro': planetData['isRetro'] ?? false,
+          });
+          debugPrint('✅ Planet $planetKey assigned to house $houseNum');
+        } else {
+          debugPrint('⚠️ Planet $planetKey has invalid house number: $houseStr');
+        }
+      }
+    });
+
+    // Debug: Print house assignments
+    houseAssignments.forEach((house, planets) {
+      if (planets.isNotEmpty) {
+        debugPrint('🏠 House $house: ${planets.map((p) => p['name']).toList()}');
+      }
+    });
+
+    // South Indian fixed layout - 4x4 grid with empty center
+    final gridPositions = [
+      {'house': 12, 'row': 0, 'col': 0},
+      {'house': 1, 'row': 0, 'col': 1},
+      {'house': 2, 'row': 0, 'col': 2},
+      {'house': 3, 'row': 0, 'col': 3},
+      {'house': 11, 'row': 1, 'col': 0},
+      null,
+      null,
+      {'house': 4, 'row': 1, 'col': 3},
+      {'house': 10, 'row': 2, 'col': 0},
+      null,
+      null,
+      {'house': 5, 'row': 2, 'col': 3},
+      {'house': 9, 'row': 3, 'col': 0},
+      {'house': 8, 'row': 3, 'col': 1},
+      {'house': 7, 'row': 3, 'col': 2},
+      {'house': 6, 'row': 3, 'col': 3},
+    ];
+
+    return Container(
+      height: 350,
+      child: Stack(
+        children: [
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              childAspectRatio: 1,
+              mainAxisSpacing: 4,
+              crossAxisSpacing: 4,
+            ),
+            itemCount: 16,
+            itemBuilder: (context, index) {
+              if (index >= gridPositions.length) return const SizedBox.shrink();
+
+              final position = gridPositions[index];
+              if (position == null) {
+                return const SizedBox.shrink();
+              }
+
+              final houseNumber = position['house'] as int;
+              final planetsInHouse = houseAssignments[houseNumber] ?? [];
+
+              return _buildHouseTile(
+                houseNumber,
+                planetsInHouse,
+                isVerySmallScreen,
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -1068,23 +1202,38 @@ class _DetailedAnalysisViewState extends State<DetailedAnalysisView> {
     };
   }
 
-  Future<Map<String, dynamic>?> _fetchRasiChartData(Map<String, dynamic> profile) async {
+  Future<Map<String, dynamic>?> _fetchRasiChartData() async {
     try {
-      final profileId = widget.profile;
-      if (profileId == null) return null;
+      final profileId = widget.profile?.toString();
+      if (profileId == null || profileId.isEmpty) {
+        debugPrint('❌ [DETAILED_ANALYSIS] No profile ID available');
+        return null;
+      }
+
+      // From your logs, we know the exact document ID format
+      final docId = 'XpesW4EVgHew14KUdw3bV7H2Qrs1_$profileId';
+      debugPrint('🔄 [DETAILED_ANALYSIS] Fetching Rasi data for docId: $docId');
 
       final doc = await FirebaseFirestore.instance
           .collection('astrology_dashboard_extras')
-          .doc(profileId)
+          .doc(docId)
           .get();
 
-      if (!doc.exists) return null;
-      final data = doc.data();
-      if (data == null || !data.containsKey('planets_extended')) return null;
+      if (!doc.exists) {
+        debugPrint('❌ [DETAILED_ANALYSIS] No document found for docId: $docId');
+        return null;
+      }
 
+      final data = doc.data();
+      if (data == null || !data.containsKey('planets_extended')) {
+        debugPrint('❌ [DETAILED_ANALYSIS] No planets_extended data found');
+        return null;
+      }
+
+      debugPrint('✅ [DETAILED_ANALYSIS] Successfully fetched Rasi chart data');
       return Map<String, dynamic>.from(data['planets_extended']);
     } catch (e) {
-      debugPrint('Error fetching Rasi chart data: $e');
+      debugPrint('❌ [DETAILED_ANALYSIS] Error fetching Rasi chart data: $e');
       return null;
     }
   }
@@ -1181,6 +1330,7 @@ class _DetailedAnalysisViewState extends State<DetailedAnalysisView> {
       List<Map<String, dynamic>> planets,
       bool isVerySmallScreen,
       ) {
+    // Get planet abbreviations
     final planetAbbreviations = planets
         .map((p) => p['abbreviation']?.toString() ?? '')
         .where((abbr) => abbr.isNotEmpty)
